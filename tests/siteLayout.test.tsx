@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
+import { hydrateRoot } from "react-dom/client";
+import { act } from "@testing-library/react";
+import ThemeToggle from "@/components/ThemeToggle";
+import { themeColor } from "@/lib/theme";
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("next/font/google", () => {
@@ -66,6 +70,48 @@ describe("each page is announced in the language it shows", () => {
     const script = html.indexOf("localStorage.getItem('haqdaar-theme')");
     expect(script).toBeGreaterThan(0);
     expect(script).toBeLessThan(html.indexOf("<body"));
+  });
+});
+
+describe("browser bar on page load", () => {
+  it.each([
+    ["dark", "#14121d", "#14121d"],
+    ["light", "#faf6f0", "#faf6f0"],
+    [null, "#faf6f0", "#14121d"],
+    ["invalid", "#faf6f0", "#14121d"],
+  ])("keeps exactly two tags through hydration with saved theme %s", async (saved, light, dark) => {
+    const html = renderToStaticMarkup(HomeLayout({ children: "page" }));
+    const layout = new DOMParser().parseFromString(html, "text/html");
+    const script = Array.from(layout.scripts).find((s) => s.textContent.includes("haqdaar-theme"));
+    // Next renders viewport metadata separately from the layout.
+    const tree = (
+      <html suppressHydrationWarning>
+        <body>
+          {themeColor.map(({ media, color }) => (
+            <meta key={media} name="theme-color" media={media} content={color} />
+          ))}
+          <ThemeToggle langCode="en-IN" />
+        </body>
+      </html>
+    );
+    const page = new DOMParser().parseFromString(renderToStaticMarkup(tree), "text/html");
+    expect(page.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(2);
+    const restore = new Function("document", "localStorage", script!.textContent);
+    restore(page, { getItem: () => saved });
+    const colors = () => Array.from(
+      page.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'), (tag) => tag.content,
+    );
+    expect(colors()).toEqual(["#faf6f0", "#14121d"]);
+    vi.stubGlobal("document", page);
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => { root = hydrateRoot(page, tree); });
+      expect(colors()).toEqual([light, dark]);
+    } finally {
+      await act(async () => root?.unmount());
+      vi.unstubAllGlobals();
+    }
   });
 });
 

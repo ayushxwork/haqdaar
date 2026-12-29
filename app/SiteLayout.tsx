@@ -15,6 +15,7 @@ import {
 } from "next/font/google";
 import type { ReactNode } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { themeColor } from "@/lib/theme";
 import SkipLink from "@/components/SkipLink";
 import MainContent from "@/components/MainContent";
 import SiteFooter from "@/components/SiteFooter";
@@ -159,10 +160,7 @@ const SCRIPT_FONT_VARIABLES = [
  * metadata emits a build warning and is ignored.
  */
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf6f0" },
-    { media: "(prefers-color-scheme: dark)", color: "#14121d" },
-  ],
+  themeColor,
 };
 
 /**
