@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 import SiteLayout, { siteMetadata } from "@/app/SiteLayout";
 import { LANGUAGES } from "@/lib/languages";
 
-export { viewport } from "@/app/SiteLayout";
-
 type Params = { params: Promise<{ lang: string }> };
 
 /** One set of pages per language is built ahead of time. Any other address is a 404. */

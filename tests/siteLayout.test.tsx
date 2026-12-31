@@ -2,8 +2,6 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { hydrateRoot } from "react-dom/client";
 import { act } from "@testing-library/react";
-import ThemeToggle from "@/components/ThemeToggle";
-import { themeColor } from "@/lib/theme";
 import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("next/font/google", () => {
@@ -79,23 +77,13 @@ describe("browser bar on page load", () => {
     ["light", "#faf6f0", "#faf6f0"],
     [null, "#faf6f0", "#14121d"],
     ["invalid", "#faf6f0", "#14121d"],
-  ])("keeps exactly two tags through hydration with saved theme %s", async (saved, light, dark) => {
-    const html = renderToStaticMarkup(HomeLayout({ children: "page" }));
-    const layout = new DOMParser().parseFromString(html, "text/html");
-    const script = Array.from(layout.scripts).find((s) => s.textContent.includes("haqdaar-theme"));
-    // Next renders viewport metadata separately from the layout.
-    const tree = (
-      <html suppressHydrationWarning>
-        <body>
-          {themeColor.map(({ media, color }) => (
-            <meta key={media} name="theme-color" media={media} content={color} />
-          ))}
-          <ThemeToggle langCode="en-IN" />
-        </body>
-      </html>
-    );
+  ])("keeps exactly two tags through hydration and page changes with saved theme %s", async (saved, light, dark) => {
+    const params = Promise.resolve({ lang: "en-IN" });
+    const tree = await LanguageLayout({ params, children: "Questions" });
     const page = new DOMParser().parseFromString(renderToStaticMarkup(tree), "text/html");
-    expect(page.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(2);
+    const script = Array.from(page.scripts).find((s) => s.textContent.includes("haqdaar-theme"));
+    const tags = () => Array.from(page.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
+    expect(tags()).toHaveLength(2);
     const restore = new Function("document", "localStorage", script!.textContent);
     restore(page, { getItem: () => saved });
     const colors = () => Array.from(
@@ -108,6 +96,21 @@ describe("browser bar on page load", () => {
     try {
       await act(async () => { root = hydrateRoot(page, tree); });
       expect(colors()).toEqual([light, dark]);
+      const hydratedTags = tags();
+
+      // Changing the page inside the same language layout must not replace the
+      // theme tags or revert their colours (the theme itself has not changed).
+      const results = await LanguageLayout({ params, children: "Results" });
+      await act(async () => { root!.render(results); });
+      expect(page.querySelector("main")?.textContent).toBe("Results");
+      expect(colors()).toEqual([light, dark]);
+      expect(tags()).toHaveLength(2);
+      tags().forEach((tag, index) => expect(tag).toBe(hydratedTags[index]));
+
+      await act(async () => { root!.render(tree); });
+      expect(page.querySelector("main")?.textContent).toBe("Questions");
+      expect(colors()).toEqual([light, dark]);
+      tags().forEach((tag, index) => expect(tag).toBe(hydratedTags[index]));
     } finally {
       await act(async () => root?.unmount());
       vi.unstubAllGlobals();

@@ -48,8 +48,8 @@ export default function ThemeToggle({ langCode }: { langCode: string }) {
   const next: Theme = theme === "dark" ? "light" : "dark";
   const label = t(langCode, next === "dark" ? "theme.dark" : "theme.light");
 
-  // React matches viewport tags by content during hydration. Changing them in the
-  // pre-paint script would make React insert a third tag on reload.
+  // Wait until hydration before changing the browser colours. The tags live in
+  // the shared layout so they remain in place during client-side navigation.
   useEffect(() => {
     if (document.documentElement.dataset.theme !== theme) return;
     document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((tag) => {
