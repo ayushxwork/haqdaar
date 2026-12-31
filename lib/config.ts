@@ -1,6 +1,9 @@
 /** The brand name lives in exactly one place so it can change without code edits. */
 export const APP_NAME = "Haqdaar";
 
+/** The forms for reporting a mistake. Always this address, with nothing about the person in it. */
+export const REPORT_URL = "https://github.com/sattiku/haqdaar/issues/new/choose";
+
 /** The published site address for absolute metadata URLs, even in a local build. */
 export const SITE_URL = "https://sattiku.github.io/haqdaar";
 

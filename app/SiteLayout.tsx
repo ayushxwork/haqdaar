@@ -62,9 +62,10 @@ const geistSans = Geist({
  * flash is covered by `display: "swap"`), but nothing is fetched on a route that never
  * renders that script. That includes Devanagari: preloading its 120 KB held back the
  * JavaScript on every page, in every language, on a slow connection. Geist
- * (Latin) keeps `next/font`'s default preload, since it is the base UI font on every route. The picker itself still fetches all
- * eleven scripts, because it is the one page that genuinely renders all thirteen native
- * labels at once — see the page-weight measurements in `docs/architecture.md`.
+  * (Latin) keeps `next/font`'s default preload, since it is the base UI font on every route. The
+ * language picker does not fetch the script fonts for its labels either: the language names
+ * use the phone's own font, so the picker downloads only Latin and Hindi — see the
+ * page-weight measurements in `docs/architecture.md`.
  */
 const notoDevanagari = Noto_Sans_Devanagari({
   variable: "--font-noto-devanagari",
@@ -190,8 +191,8 @@ export function siteMetadata(langCode: string, pageTitle?: string): Metadata {
  *
  * Only a root layout may render `<html>`, and one above `[lang]` could not know the language, so
  * a screen reader would read twelve languages with an English voice. The home page and `[lang]`
- * are therefore separate root layouts that both render this. `dir` stays on the inner wrappers,
- * which already have it.
+ * are therefore separate root layouts that both render this. `dir` is set here so the header and
+ * skip link follow right-to-left Urdu too; the inner wrappers keep theirs.
  */
 export default function SiteLayout({
   langCode,
@@ -203,6 +204,7 @@ export default function SiteLayout({
   return (
     <html
       lang={getLanguage(langCode).code}
+      dir={getLanguage(langCode).rtl ? "rtl" : "ltr"}
       // Leave room for the sticky header above and the keyboard focus ring below.
       className={`${SCRIPT_FONT_VARIABLES} h-full scroll-pt-28 scroll-pb-2 antialiased sm:scroll-pt-36`}
       // The pre-paint script below adds `data-theme` to this element before
@@ -210,6 +212,12 @@ export default function SiteLayout({
       suppressHydrationWarning
     >
       <head>
+        {process.env.NODE_ENV === "production" && (
+          <meta
+            httpEquiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; manifest-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'"
+          />
+        )}
         {/* Keep these in the persistent layout: Next replaces viewport metadata on client navigation. */}
         {themeColor.map(({ media, color }) => (
           <meta key={media} name="theme-color" media={media} content={color} />

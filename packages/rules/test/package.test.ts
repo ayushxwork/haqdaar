@@ -104,6 +104,17 @@ export const badOutcome: Outcome = "approved";
 export const badField = scheme.notAField;
 `;
 
+/** The first code block in this language after some text in a document. */
+function codeBlock(file: string, after: string, language: string) {
+  // On Windows, git can check a document out with \r\n at the end of its lines.
+  const text = fs.readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  const start = text.indexOf(after);
+  if (start === -1) throw new Error(`${file} has no "${after}", so the test cannot find the example`);
+  const block = text.slice(start).match(new RegExp(`^\`\`\`${language}\\n([^]*?)^\`\`\`$`, "m"));
+  if (!block) throw new Error(`${file} has no ${language} code block after "${after}"`);
+  return block[1];
+}
+
 // The rules contain functions, which are never equal across two copies, so compare as JSON.
 const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
 
@@ -142,13 +153,19 @@ describe("the installed haqdaar-rules package", () => {
     expect(schema.safeParse({ ...base, hasDisability: true }).success).toBe(false);
   });
 
-  it("runs the README example as written", () => {
-    const readme = fs.readFileSync(path.join(packageDir, "README.md"), "utf8");
-    const example = readme.match(/```js\r?\n([\s\S]*?)```/)?.[1];
-    fs.writeFileSync(path.join(project, "example.js"), example ?? "");
-    const output = run(process.execPath, ["example.js"]);
+  it("runs the example in the package README", () => {
+    const example = codeBlock(path.join(packageDir, "README.md"), "## Example", "js");
+    fs.writeFileSync(path.join(project, "package-example.mjs"), example);
+    const output = run(process.execPath, ["package-example.mjs"]);
     expect(output).toContain("qualifies: Indira Gandhi National Widow Pension Scheme (IGNWPS)");
     expect(output).toMatch(/Source: https:\/\/\S+ \(checked \d{4}-\d{2}-\d{2}\)/);
+  });
+
+  it("prints what the main README says for the example there", () => {
+    const readme = path.resolve(packageDir, "../../README.md");
+    const example = codeBlock(readme, "### Use the rules in your own project", "js");
+    fs.writeFileSync(path.join(project, "example.mjs"), example);
+    expect(run(process.execPath, ["example.mjs"])).toBe(codeBlock(readme, "It prints:", "text"));
   });
 
   it.each(["nodenext", "bundler"])("has types that compile with %s resolution", (resolution) => {

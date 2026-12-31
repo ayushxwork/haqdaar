@@ -12,6 +12,35 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). By contributing, you ag
 
 **Never put a real person's details in an issue, a pull request or a screenshot.** Use made-up answers.
 
+## Your first contribution
+
+For a translation you only need GitHub's website, so go straight to [Review a translation](#review-a-translation). For everything else:
+
+1. **Pick an issue.** A [good first issue](https://github.com/sattiku/haqdaar/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) says what is wrong, which file to change and when it is done. Read the comments first, in case someone is already working on it.
+2. **Claim it.** Write a comment saying that you would like to take it and what you plan to do. For a small fix you can start right away. If you are new here, take one issue at a time.
+3. **Fork and clone.** Press **Fork** on [the repository page](https://github.com/sattiku/haqdaar), then:
+
+   ```bash
+   git clone https://github.com/<your-username>/haqdaar.git
+   cd haqdaar
+   git switch -c short-name-for-your-change
+   ```
+
+4. **Make the change** and [run the checks](#improve-the-code).
+5. **Commit and push.** Say what changes for the people who use Haqdaar, for example "Let people tap helpline numbers to call them".
+
+   ```bash
+   git add .
+   git commit -m "What your change does"
+   git push -u origin short-name-for-your-change
+   ```
+
+6. **Open a pull request** to `main`. Write `Fixes #` and the issue number, so that the issue closes when your change is merged. See [what happens next](#pull-requests).
+
+No issue for your idea? For anything bigger than a small fix, please [open one](https://github.com/sattiku/haqdaar/issues/new/choose) before you start.
+
+**You may use AI tools**, as long as you understand the change and have checked the result yourself. Two limits: an AI answer is never a source for a rule, so open the official pages yourself, and an AI translation is never a review.
+
 ## Review a translation
 
 You need to be fluent in the language. You can do everything on GitHub's website.
@@ -52,7 +81,7 @@ In the other six languages the scheme details still appear in English. See [Tran
 
    Keep the name on the left, both pairs of quotes and the comma. To use a `"` inside the text, write `\"`.
 4. Click **Commit changes**, then **Propose changes**, then **Create pull request**.
-5. In the pull request, say whether you checked the **whole file** or only some lines, and that you are fluent. Checks run by themselves. If one fails, we will help.
+5. In the pull request, say whether you checked the **whole file** or only some lines, and that you are fluent. You don't need to run anything: a maintainer starts the checks. If one fails, we will help.
 
 For the **scheme details** file, the steps are the same but easier: the English is right there, with the translation on the line below it. Change only the translation:
 
@@ -99,7 +128,7 @@ If you can't write code, open a ["New scheme"](https://github.com/sattiku/haqdaa
    - If the questionnaire doesn't ask about something, don't guess. Put it in `commonRejections` and explain it in the comment at the top.
    - Set `checkedOn` to the day you opened the page.
 4. **Test both sides of every limit.** In `tests/rules/`, check the last value that passes, the first that fails, and the edges of any "you are close" band. See [ignoaps.test.ts](tests/rules/ignoaps.test.ts).
-5. **Register it** in [`lib/rules/index.ts`](lib/rules/index.ts), then run the checks below. No check compares the written number of schemes, so also update it in [`README.md`](README.md) ("eleven", and the table below it), [`packages/rules/README.md`](packages/rules/README.md) and [`packages/rules/package.json`](packages/rules/package.json) ("11").
+5. **Register it** in [`lib/rules/index.ts`](lib/rules/index.ts), then run the checks below. Also update the written number of schemes in [`README.md`](README.md) ("eleven", and the table below it), [`packages/rules/README.md`](packages/rules/README.md) and [`packages/rules/package.json`](packages/rules/package.json) ("11").
 6. **Update the translations.** If you add or change any English text, the tests ask for the matching line in each file in [`content/schemes/`](content/schemes/). If you don't speak the language, say so in the pull request and a maintainer will help. Until a line matches, the app shows the English.
 
 If a value can't be verified, leave the scheme unregistered and say so in the pull request.
@@ -117,17 +146,25 @@ npm run dev        # http://localhost:3000
 
 Before you open a pull request, run what CI runs:
 
+| Command | What it checks | Internet |
+|---|---|---|
+| `npm test` | The rules, the translations and the screens | No |
+| `npm run test:rules` | Installs the [rules package](packages/rules/) in an empty project and compares its answers with the app's | Yes |
+| `npm run typecheck` | TypeScript types | No |
+| `npm run lint` | Code style and common mistakes | No |
+| `npm run build` | The site builds. It writes the files to `out/` and downloads fonts from Google | Yes |
+
+While you work, run only the tests you need:
+
 ```bash
-npm test
-npm run test:rules
-npm run typecheck
-npm run lint
-npm run build
+npm test -- tests/engine.test.ts      # one file
+npm test -- -t "written counts"       # tests with these words in their name
+npm run test:watch                    # again after each change
 ```
 
-The build writes the site to `out/`. To look at it, run `python3 -m http.server -d out`.
+To look at the built site, run `python3 -m http.server -d out`.
 
-The build downloads fonts from Google, and `test:rules` installs the [rules package](packages/rules/) in an empty project, so both need the internet. `npm test` doesn't.
+On Windows the npm commands are the same. All five checks [have passed on Windows 11](https://github.com/sattiku/haqdaar/pull/97), but CI runs only on Linux.
 
 Read [docs/architecture.md](docs/architecture.md) first. A few rules don't bend:
 
@@ -136,6 +173,13 @@ Read [docs/architecture.md](docs/architecture.md) first. A few rules don't bend:
 - **It must work as plain files.** The site has no server, so no API routes, middleware or request headers. Tests must not use the network.
 - **Every visible word goes through `content/i18n`**, in all thirteen languages. Mark new machine translations in the pull request.
 - **It must work for its users:** cheap phones, slow connections, screen readers, large text, and right-to-left Urdu. Use `ms-`/`me-`/`text-start`, not `ml-`/`mr-`/`text-left`.
+
+**Code style**
+
+- ESLint uses the Next.js rules for Core Web Vitals and TypeScript ([`eslint.config.mjs`](eslint.config.mjs)). There is no automatic formatter, so match the code around your change.
+- TypeScript is in `strict` mode. Import with `@/`, such as `@/lib/rules`, not with long `../../` paths.
+- Comments explain *why* the code is the way it is, in plain English. The code already says what it does.
+- A bug fix comes with a test that fails without it.
 
 This project uses a recent Next.js. If something looks unfamiliar, the matching docs are in `node_modules/next/dist/docs/`.
 
@@ -151,10 +195,24 @@ This project uses a recent Next.js. If something looks unfamiliar, the matching 
 2. Create `content/i18n/<code>.ts` with every key from [`keys.ts`](content/i18n/keys.ts), starting with the same "Native-speaker reviewed: NO" comment as the others. Register it in [`content/i18n/index.ts`](content/i18n/index.ts).
 3. If the script is new, add its Noto Sans font in [`app/SiteLayout.tsx`](app/SiteLayout.tsx) and to `--font-script-stack` in [`app/globals.css`](app/globals.css).
 4. Update the counts in [`tests/languages.test.ts`](tests/languages.test.ts).
-5. Update the written counts, which no test checks:
+5. Update the written counts (`tests/writtenCounts.test.ts` checks them):
    - "Twelve of the thirteen languages" in [`README.md`](README.md), and in English and Hindi in [`content/landing.ts`](content/landing.ts), which people see on the home page
    - the counts and the table of languages in this guide
 
 ## Pull requests
 
-Keep each one to a single change. A maintainer reviews every pull request, and scheme changes are checked against the official source again before merging. This is a volunteer project, so replies can take a few days.
+**Want to keep your email address private?** Turn on "Keep my email addresses private" in [your GitHub email settings](https://github.com/settings/emails) before your pull request is merged. When GitHub merges it as one commit, it can add the email address of your account to the public history, even if your own commits hide it. It can't easily be removed later.
+
+Keep each one to a single change. After you open it:
+
+1. **A maintainer starts the checks.** GitHub shows "awaiting approval" until then. This is normal, also when you push again.
+2. **A maintainer tests and reads it.** Scheme changes are checked against the official source again. If something needs to change, push to the same branch and the pull request updates itself.
+3. **It is merged as one commit**, so there is no need to tidy up yours. The live site is updated by hand, so your change can appear there later.
+4. **You are named in the [changelog](CHANGELOG.md).** A maintainer adds the line.
+
+This is a volunteer project, so replies can take a few days.
+
+### Releases (for maintainers)
+
+Add each merged change to "Unreleased" in [`CHANGELOG.md`](CHANGELOG.md), with its pull request and the author's username without an `@`.
+To release, move those lines under the new version and its date, set the version in [`package.json`](package.json), then publish a GitHub release tagged `vX.Y.Z` with the same text.

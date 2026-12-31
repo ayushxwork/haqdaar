@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import SchemeCard from "@/components/SchemeCard";
 import PrintButton from "@/components/PrintButton";
 import { t } from "@/content/i18n";
+import { SCHEME_TRANSLATIONS } from "@/content/schemes";
+import { isolateNumbers } from "@/lib/isolateNumbers";
 import { getLanguage } from "@/lib/languages";
+import { SITE_URL } from "@/lib/config";
 import { takePendingResults, type PendingResults } from "@/lib/resultsStore";
 import type { Outcome } from "@/lib/rules/types";
 import type { MessageKey } from "@/content/i18n";
@@ -138,12 +142,16 @@ export default function ResultsPage() {
             {t(langCode, "results.title")}
           </h1>
 
-          <div className="mt-6 print:hidden">
+          <div className="mt-6 flex flex-col gap-3 print:hidden">
             <PrintButton label={t(langCode, "results.print")} />
+            <Link href={`/${langCode}/questions/`} className="btn-secondary pop w-full text-lg">
+              {t(langCode, "nav.exit")}
+            </Link>
           </div>
 
           <p className="mt-8 border-t border-border pt-6 text-base leading-relaxed text-text-muted">
-            {t(langCode, "results.disclaimer")}
+            {t(langCode, "results.disclaimer")}{" "}
+            <span dir="ltr" className="hidden print:inline">{SITE_URL}</span>
           </p>
 
           {!language.nativeSpeakerReviewed && (
@@ -157,8 +165,9 @@ export default function ResultsPage() {
           {GROUPS.map((group) => {
             const items = pending.results.filter((r) => r.outcome === group.outcome);
             if (items.length === 0) return null;
+            const namesOnlyInPrint = group.outcome === "not_eligible";
             return (
-              <section key={group.outcome}>
+              <section key={group.outcome} className={namesOnlyInPrint ? "print-summary" : undefined}>
                 {/*
                   The count sits beside the heading rather than inside it, so the heading's
                   own text is exactly the translated sentence and nothing else — it is read
@@ -177,11 +186,22 @@ export default function ResultsPage() {
                     {items.length}
                   </span>
                 </div>
-                <div className="flex flex-col gap-6">
+                <div className={`flex flex-col gap-6${namesOnlyInPrint ? " print:hidden" : ""}`}>
                   {items.map((item) => (
                     <SchemeCard key={item.schemeId} result={item} langCode={langCode} />
                   ))}
                 </div>
+                {/* On paper keep every name, but save the detailed cards for schemes that may help. */}
+                {namesOnlyInPrint && (
+                  <ul
+                    lang={langCode in SCHEME_TRANSLATIONS ? undefined : "en-IN"}
+                    className="hidden list-disc ps-5 print:block"
+                  >
+                    {items.map((item) => (
+                      <li key={item.schemeId}>{isolateNumbers(item.explanation.headline, language.rtl)}</li>
+                    ))}
+                  </ul>
+                )}
               </section>
             );
           })}

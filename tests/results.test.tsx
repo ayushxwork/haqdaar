@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, waitFor, within } from "@testing-library/react";
 import SchemeCard from "@/components/SchemeCard";
 import { formatCheckedOn } from "@/lib/formatDate";
+import { SITE_URL } from "@/lib/config";
+import { t } from "@/content/i18n";
 
 const push = vi.fn();
 const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -20,6 +22,8 @@ afterEach(() => {
 
 import ResultsPage from "@/app/[lang]/results/page";
 import { setPendingResults, takePendingResults } from "@/lib/resultsStore";
+import { resultsFor } from "@/lib/explain/results";
+import { LANGUAGES } from "@/lib/languages";
 
 const result = {
   schemeId: "fixture",
@@ -55,6 +59,37 @@ const nearMissResult = {
     "Your household is on the BPL (Below Poverty Line) list",
   ],
 };
+
+describe("helpline numbers", () => {
+  it.each(LANGUAGES.map(({ code }) => code))("can be tapped to call, and no other number (%s)", async (code) => {
+    const results = await resultsFor(
+      {
+        ageYears: 30,
+        monthlyHouseholdIncomeInr: 9000,
+        landOwnedAcres: 1,
+        rationCard: "priority",
+        maritalStatus: "married",
+        hasDisability: false,
+        disabilityPercent: null,
+        alreadyReceivesGovernmentPension: false,
+        stateCode: "BR",
+      },
+      code,
+    );
+    const { container } = render(
+      results.map((r) => <SchemeCard key={r.schemeId} result={r} langCode={code} />),
+    );
+    const calls = [...container.querySelectorAll('a[href^="tel:"]')];
+    expect(new Set(calls.map((a) => a.getAttribute("href")))).toEqual(
+      new Set(["tel:14555", "tel:18002676888"]),
+    );
+    for (const a of calls) {
+      expect(a.textContent?.replaceAll("\u00a0", " ")).toMatch(/^(14555|1800 2676 888)$/);
+    }
+    // Each number on the page is a link.
+    expect(container.textContent?.match(/14555|1800[ \u00a0]2676[ \u00a0]888/g)).toHaveLength(calls.length);
+  });
+});
 
 describe("SchemeCard", () => {
   it("shows the benefit, every document, and where to go", () => {
@@ -233,6 +268,55 @@ describe("ResultsPage groups", () => {
   });
 });
 
+describe("Printed results", () => {
+  it.each([["en-IN", "en-IN"], ["kn-IN", "en-IN"], ["ur-IN", null]])(
+    "prints only the names of schemes that do not apply in %s", async (langCode, textLang) => {
+      langRef.current = langCode;
+      const ineligible = {
+        ...result,
+        schemeId: "ineligible-fixture",
+        outcome: "not_eligible" as const,
+        explanation: { ...result.explanation, headline: "Fixture Ineligible Pension" },
+      };
+      setPendingResults({ results: [result, nearMissResult, ineligible], langCode });
+      const { container } = render(<ResultsPage />);
+      await screen.findByText("Fixture Pension");
+
+      const group = screen.getByRole("heading", { name: t(langCode, "results.notEligible.heading") }).closest("section")!;
+      const card = within(group).getByRole("article");
+      expect(within(card).getByRole("heading", { level: 3 }).textContent).toBe("Fixture Ineligible Pension");
+      expect(card.parentElement?.classList.contains("print:hidden")).toBe(true);
+      const list = group.querySelector("ul.hidden")!;
+      expect(list.classList.contains("print:block")).toBe(true);
+      expect(list.getAttribute("lang")).toBe(textLang);
+      expect([...list.querySelectorAll("li")].map((item) => item.textContent)).toEqual(["Fixture Ineligible Pension"]);
+      expect(container.querySelectorAll("ul.hidden")).toHaveLength(1);
+      for (const headingKey of ["results.qualifies.heading", "results.nearMiss.heading"] as const) {
+        const section = screen.getByRole("heading", { name: t(langCode, headingKey) }).closest("section")!;
+        expect(within(section).getByRole("article").parentElement?.classList.contains("print:hidden")).toBe(false);
+      }
+    },
+  );
+
+  it.each(LANGUAGES.map(({ code }) => code))("prints the site address inline and left to right in %s", async (langCode) => {
+    langRef.current = langCode;
+    setPendingResults({ results: [result], langCode });
+    render(<ResultsPage />);
+    await screen.findByText("Fixture Pension");
+
+    const addresses = screen.getAllByText(SITE_URL);
+    expect(addresses).toHaveLength(1);
+    expect(addresses[0].getAttribute("dir")).toBe("ltr");
+    expect(addresses[0].classList.contains("hidden")).toBe(true);
+    expect(addresses[0].classList.contains("print:inline")).toBe(true);
+    expect(addresses[0].tagName).toBe("SPAN");
+    expect(addresses[0].parentElement?.tagName).toBe("P");
+    expect(addresses[0].parentElement?.textContent).toBe(
+      `${t(langCode, "results.disclaimer")} ${SITE_URL}`,
+    );
+  });
+});
+
 describe("ResultsPage focus", () => {
   // The button that had focus goes away with the last question. Without this a
   // screen-reader user is left on <body> and is not told that the results are there.
@@ -353,5 +437,18 @@ describe("helpline links", () => {
     const links = screen.getAllByRole("link");
     expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("https://example.gov.in/pmjay");
+  });
+});
+
+describe("ResultsPage start again link", () => {
+  it.each(["en-IN", "hi-IN"])("links back to the first question in the same language (%s)", async (langCode) => {
+    langRef.current = langCode;
+    setPendingResults({ results: [result], langCode });
+    render(<ResultsPage />);
+    await screen.findByText("Fixture Pension");
+    const link = screen.getByRole("link", { name: langCode === "en-IN" ? "Start again" : /फिर/ });
+    expect(link.getAttribute("href")).toMatch(new RegExp(`^/${langCode}/questions/?$`));
+    // Hidden on the printed page, like the print button beside it.
+    expect(link.closest(".print\\:hidden")).not.toBeNull();
   });
 });

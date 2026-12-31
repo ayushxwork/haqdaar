@@ -1,21 +1,16 @@
+Fixes #<!-- issue number, or delete this line -->
+
 ## What changed
 
-<!-- One or two sentences. Link the issue if there is one. -->
+<!-- One or two sentences. For something people see, add a screenshot with made-up answers. -->
 
-## Official source
+## Checks
 
-<!-- For scheme changes: the .gov.in / .nic.in link and the date you opened it. Otherwise write "not a rule change". -->
+<!-- Edited on GitHub's website? Leave this empty. A maintainer runs the checks. -->
 
-## Tests run
+- [ ] I ran `npm test`, `npm run test:rules`, `npm run typecheck`, `npm run lint` and `npm run build`
 
-- [ ] `npm test`
-- [ ] `npm run test:rules`
-- [ ] `npm run typecheck`
-- [ ] `npm run lint`
-- [ ] `npm run build`
+## Only if it applies (delete the rest)
 
-<!-- Edited on GitHub's website? Leave these empty. The checks run by themselves. -->
-
-## Languages checked
-
-<!-- Which languages did you read or look at on screen? For a translation: are you fluent, and did you check the whole file or only some lines? -->
+- **Official source** (a rule, amount or document changed): <!-- the .gov.in or .nic.in link, and the date you opened it -->
+- **Languages** (some text changed): <!-- which ones, whether you are fluent, and whether you checked the whole file or only some lines -->

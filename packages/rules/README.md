@@ -65,6 +65,17 @@ One result for each scheme you pass in, in the same order:
 
 `failed` lists the ids of the rules they miss. Each scheme also has its benefit, the papers to carry, where to apply and why people are turned away, all in English. **Show `benefit` and `commonRejections` with every result**: they hold the conditions the questions don't cover.
 
+Some rules are about something the questions do not ask. PM-SYM limits a person's *own* income, but the answers record household income; PM-KISAN excludes a government pension of ₹10,000 a month or more, but the answers record only whether there is one. A criterion like that has extra text, `cannotTell`, saying what the person should check. If its id is in `failed`, nobody knows yet whether the person meets that rule, so do not tell them they do not meet it. Show the `cannotTell` text instead. For a failed criterion without `cannotTell`, the person does not meet the rule:
+
+```js
+for (const id of result.failed) {
+  const criterion = scheme.criteria.find((c) => c.id === id);
+  console.log(criterion.cannotTell ?? `Does not meet: ${criterion.describe}`);
+}
+```
+
+For example, a made-up person aged 30 with a household income of ₹20,000 a month gets a `near_miss` for PM-SYM with `incomeUpTo15000` in `failed`. That does not mean their own income is over ₹15,000, so show that criterion's `cannotTell` text, which asks them to check their own income.
+
 The types `Answers`, `Scheme`, `Criterion`, `Source`, `Outcome` and `Determination` are exported too.
 
 ## Sources and dates
@@ -77,7 +88,7 @@ The types `Answers`, `Scheme`, `Criterion`, `Source`, `Outcome` and `Determinati
 
 - **Rules change.** An installed version does not update itself. `checkedOn` tells you how old a rule is, not whether it is still right.
 - **Central schemes only.** States run their own schemes and often add to these amounts. `schemesForState` is ready for them, but none is included yet.
-- **Ten answers are not a full application.** Offices check things this package doesn't ask about, such as the official BPL list, income tax and land records. A ration card stands in for the BPL list here.
+- **These answers are not a full application.** Offices check things this package doesn't ask about, such as the official BPL list, income tax and land records. A ration card stands in for the BPL list here.
 - **Not legal or financial advice**, and not connected to any government body.
 
 Found a wrong rule? [Report it](https://github.com/sattiku/haqdaar/issues/new/choose) with a link to the official page.

@@ -52,6 +52,7 @@
   --paper-2: #f4ede3;
 
   --bg: var(--paper);
+  color-scheme: light;
   --bg-elevated: var(--paper-2);
   --surface: #ffffff;
   --surface-raised: #ffffff;
@@ -137,6 +138,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #14121d;
+    color-scheme: dark;
     --bg-elevated: #1b1828;
     --surface: #211e30;
     --surface-raised: #2b2740;
@@ -180,6 +182,7 @@
 
 :root[data-theme="dark"] {
   --bg: #14121d;
+  color-scheme: dark;
   --bg-elevated: #1b1828;
   --surface: #211e30;
   --surface-raised: #2b2740;
@@ -315,7 +318,7 @@ body {
   inset-inline-start: var(--space-2);
   inset-block-start: var(--space-1);
   /* Its own height, because the text takes two lines in some languages. */
-  transform: translateY(calc(-100% - var(--space-1)));
+  transform: translateY(calc(-100% - var(--space-1) - 2px));
   z-index: 50;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-md);
@@ -434,7 +437,7 @@ body {
   min-height: 3rem;
   padding: 0.75rem 1.25rem;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--surface);
   color: var(--text);
   font-size: var(--text-base);
@@ -573,6 +576,10 @@ html:has(#question-label) {
     box-shadow: var(--shadow-pop);
     border-color: var(--accent-soft-border);
   }
+
+  .btn-secondary.pop:hover {
+    border-color: var(--accent);
+  }
 }
 
 .pop:active {
@@ -626,6 +633,26 @@ html:has(#question-label) {
   .reveal { transition: none; }
 }
 
+/*
+ * Forced colours remove background fills and shadows. Keep a visible edge on the
+ * actions and track, and let the progress fill use the person's system highlight.
+ * Only override the styles in this mode so the normal themes do not change.
+ */
+@media (forced-colors: active) {
+  .btn-primary {
+    border: 1px solid currentColor;
+  }
+
+  [role="progressbar"] {
+    border: 1px solid CanvasText;
+  }
+
+  [role="progressbar"] > div {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
 /* ---------------------------------------------------------------------------
  * Print. Many people will carry a printout to the office, so the results page
  * is a document first and a web page second: no chrome, no colour flooding a
@@ -638,6 +665,7 @@ html:has(#question-label) {
   :root:not([data-theme="light"]),
   :root[data-theme="dark"] {
     --bg: #ffffff;
+    color-scheme: light;
     --bg-elevated: #ffffff;
     --surface: #ffffff;
     --surface-raised: #ffffff;
@@ -726,10 +754,18 @@ html:has(#question-label) {
     display: block;
   }
 
-  /* Start each outcome group and each subsequent scheme on a fresh sheet. */
-  section:has(article.card) + section,
+  /* Start groups of full cards and each subsequent full card on a fresh sheet. */
+  section:has(article.card) + section:not(.print-summary),
   article.card + article.card {
     break-before: page;
+  }
+
+  .print-summary {
+    margin-top: 8pt;
+  }
+
+  .print-summary ul {
+    padding-inline-start: 15pt;
   }
 
   section:has(article.card) > div:first-child,

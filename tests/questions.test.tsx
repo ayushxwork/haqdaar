@@ -247,6 +247,49 @@ describe("questionnaire branching", () => {
 });
 
 describe("accessible choice answers", () => {
+  it("ties the hint text to the answer group on every button question", () => {
+    render(<Questionnaire />);
+    for (const value of ["67", "1000", "0"]) {
+      fireEvent.change(screen.getByRole("textbox"), { target: { value } });
+      fireEvent.click(screen.getByText("Next"));
+    }
+
+    const questions: { name: string; hint: string; answer: string }[] = [
+      {
+        name: t("en-IN", "q.rationCard.label"),
+        hint: t("en-IN", "q.rationCard.example"),
+        answer: t("en-IN", "q.rationCard.antyodaya"),
+      },
+      {
+        name: t("en-IN", "q.marital.label"),
+        hint: t("en-IN", "q.marital.example"),
+        answer: t("en-IN", "q.marital.widowed"),
+      },
+      {
+        name: t("en-IN", "q.disability.label"),
+        hint: t("en-IN", "q.disability.example"),
+        answer: t("en-IN", "nav.no"),
+      },
+      {
+        name: t("en-IN", "q.existingPension.label"),
+        hint: t("en-IN", "q.existingPension.example"),
+        answer: t("en-IN", "nav.no"),
+      },
+      {
+        name: t("en-IN", "q.state.label"),
+        hint: t("en-IN", "q.state.example"),
+        answer: "Karnataka",
+      },
+    ];
+
+    for (const { name, hint, answer } of questions) {
+      const group = screen.getByRole("group", { name });
+      expect(group.getAttribute("aria-describedby")).toBe("question-example");
+      expect(document.getElementById("question-example")?.textContent).toBe(hint);
+      fireEvent.click(within(group).getByRole("button", { name: answer }));
+    }
+  });
+
   it("exposes only the selected answer as pressed after revisiting choice questions", async () => {
     render(<Questionnaire />);
     answerLeadingNumericSteps();
@@ -309,6 +352,34 @@ describe("accessible choice answers", () => {
     for (const { name } of INDIAN_STATES) expect(screen.getByText(name).lang, name).toBe("en-IN");
   });
 
+  it("reveals the results button on each state choice without submitting or moving focus", () => {
+    render(<Questionnaire />);
+    answerLeadingNumericSteps();
+    fireEvent.click(screen.getByText("No"));
+    fireEvent.click(screen.getByText("No"));
+
+    const submit = screen.getByRole("button", { name: t("en-IN", "nav.submit") });
+    const scroll = vi.fn();
+    submit.scrollIntoView = scroll;
+    const bounds = vi.spyOn(submit, "getBoundingClientRect");
+    bounds.mockReturnValue(new DOMRect(0, window.innerHeight - 2, 300, 56));
+    for (const name of ["Karnataka", "Kerala"]) {
+      const state = screen.getByRole("button", { name });
+      state.focus();
+      fireEvent.click(state);
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
+      expect(document.activeElement).toBe(state);
+      expect(state.getAttribute("aria-pressed")).toBe("true");
+      expect(push).not.toHaveBeenCalled();
+      scroll.mockClear();
+    }
+
+    // Even just inside the viewport, the button is already usable.
+    bounds.mockReturnValue(new DOMRect(0, window.innerHeight - 58, 300, 56));
+    fireEvent.click(screen.getByRole("button", { name: "Karnataka" }));
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it("exposes new and changed state selections without changing the visible labels", () => {
     render(<Questionnaire />);
     answerLeadingNumericSteps();
@@ -358,7 +429,7 @@ describe("numeric entry", () => {
     for (const text of ["-", "60-", "abc"]) {
       fireEvent.change(age, { target: { value: text } });
       expect(age.value).toBe(text);
-      expect(screen.getByRole("status").textContent).toMatch(/Write a number/i);
+      expect(screen.getByRole("status").textContent).toBe("Write a whole number from 0 to 120.");
       expect(next().disabled).toBe(true);
 
       fireEvent.change(age, { target: { value: "" } });
@@ -375,7 +446,7 @@ describe("numeric entry", () => {
     const income = screen.getByLabelText(/household earn in a month/);
     expect(screen.queryByRole("status")).toBeNull();
     fireEvent.change(income, { target: { value: "-" } });
-    expect(screen.getByRole("status").textContent).toMatch(/Write a number/i);
+    expect(screen.getByRole("status").textContent).toBe("Write 0 or a larger number.");
     await goBack();
     expect(screen.queryByRole("status")).toBeNull();
   });
@@ -399,6 +470,37 @@ describe("numeric entry", () => {
     fireEvent.click(screen.getByText("Next"));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "10,000" } });
     expect(screen.getByRole("textbox")).toHaveProperty("value", "10000");
+    expect((screen.getByText("Next") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it.each(["₹2000", "₹ 2,000", "2000/-"])("reads %s as 2000 on the income question", (typed) => {
+    render(<Questionnaire />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "67" } });
+    fireEvent.click(screen.getByText("Next"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: typed } });
+    expect((screen.getByRole("textbox") as HTMLInputElement).value.trim()).toBe("2000");
+    expect((screen.getByText("Next") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("keeps the cursor in its place when a sign is typed before a number", () => {
+    render(<Questionnaire />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "67" } });
+    fireEvent.click(screen.getByText("Next"));
+    const income = screen.getByRole("textbox") as HTMLInputElement;
+    fireEvent.change(income, { target: { value: "2000" } });
+
+    // The ₹ is put in front of the number, so the cursor is just after it.
+    fireEvent.change(income, { target: { value: "₹2000", selectionEnd: 1 } });
+    expect(income.value).toBe("2000");
+    expect(income.selectionEnd).toBe(0);
+  });
+
+  it("reads 60% as 60 on the disability percentage question", () => {
+    render(<Questionnaire />);
+    answerLeadingNumericSteps();
+    fireEvent.click(screen.getByText("Yes"));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "60%" } });
+    expect(screen.getByRole("textbox")).toHaveProperty("value", "60");
     expect((screen.getByText("Next") as HTMLButtonElement).disabled).toBe(false);
   });
 });
@@ -531,7 +633,7 @@ describe("§11 question flow affordances", () => {
   it("explains an unusable answer in words, not only by disabling the button", () => {
     render(<Questionnaire />);
     fireEvent.change(screen.getByLabelText("How old are you?"), { target: { value: "999" } });
-    expect(screen.getByRole("status").textContent).toMatch(/Write a number/i);
+    expect(screen.getByRole("status").textContent).toBe("Write a whole number from 0 to 120.");
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -654,6 +756,39 @@ describe("a double tap", () => {
     fireEvent.click(screen.getByText("Priority (PHH)"));
     fireEvent.click(screen.getByText("Widowed"));
     expect(heading()).toMatch(/have a disability certificate/);
+  });
+});
+
+describe("the message for a number that is not allowed", () => {
+  const type = (value: string) =>
+    fireEvent.change(screen.getByRole("textbox"), { target: { value } });
+  const next = (value: string) => {
+    type(value);
+    fireEvent.click(screen.getByText("Next"));
+  };
+
+  it("says which numbers the question takes", () => {
+    render(<Questionnaire />);
+    for (const age of ["121", "-1", "67.5"]) {
+      type(age);
+      expect(screen.getByRole("status").textContent).toBe("Write a whole number from 0 to 120.");
+    }
+    next("67");
+    type("-5");
+    expect(screen.getByRole("status").textContent).toBe("Write 0 or a larger number.");
+    next("1000");
+    type("-1");
+    expect(screen.getByRole("status").textContent).toBe("Write 0 or a larger number.");
+    next("0");
+    fireEvent.click(screen.getByText("Antyodaya (AAY)"));
+    fireEvent.click(screen.getByText("Widowed"));
+    fireEvent.click(screen.getByText("Yes"));
+    type("101");
+    expect(screen.getByRole("status").textContent).toBe("Write a number from 0 to 100.");
+    // A certificate can say 40.5%, so this message must not ask for a whole number.
+    type("40.5");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect((screen.getByText("Next") as HTMLButtonElement).disabled).toBe(false);
   });
 });
 

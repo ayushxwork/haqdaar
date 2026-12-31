@@ -105,8 +105,8 @@ const translations: Record<string, string> = {
 
   "National Food Security Act (NFSA) ration entitlement":
     "राष्ट्रीय अन्न सुरक्षा कायद्याचे (NFSA) रेशन",
-  "If you hold an Antyodaya (AAY) card, your household gets 35 kg of foodgrain a month. If you hold a Priority Household (PHH) card, you get 5 kg of foodgrain per person a month. Foodgrain is currently free of cost — Maharashtra's state food department reports this runs January 2024 through December 2028 under a central government notification.":
-    "तुमच्याकडे अंत्योदय (AAY) कार्ड असेल, तर तुमच्या कुटुंबाला महिन्याला 35 किलो धान्य मिळते. तुमच्याकडे प्राधान्य (PHH) कार्ड असेल, तर प्रत्येक व्यक्तीमागे महिन्याला 5 किलो धान्य मिळते. सध्या धान्य मोफत आहे — महाराष्ट्राच्या अन्न विभागानुसार, केंद्र सरकारच्या आदेशाने हे जानेवारी 2024 ते डिसेंबर 2028 पर्यंत मोफत राहील.",
+  "If you hold an Antyodaya (AAY) card, your household gets 35 kg of foodgrain a month. If you hold a Priority Household (PHH) card, you get 5 kg of foodgrain per person a month. Foodgrain is currently free of cost — this runs January 2024 through December 2028 under a central government notification.":
+    "तुमच्याकडे अंत्योदय (AAY) कार्ड असेल, तर तुमच्या कुटुंबाला महिन्याला 35 किलो धान्य मिळते. तुमच्याकडे प्राधान्य (PHH) कार्ड असेल, तर प्रत्येक व्यक्तीमागे महिन्याला 5 किलो धान्य मिळते. सध्या धान्य मोफत आहे — केंद्र सरकारच्या आदेशाने हे जानेवारी 2024 ते डिसेंबर 2028 पर्यंत मोफत राहील.",
   "Aadhaar card for all household members":
     "कुटुंबातील सर्वांची आधार कार्डे",
   "Passport-size photo of the head of family":
@@ -175,6 +175,8 @@ const translations: Record<string, string> = {
     "तुमच्या कुटुंबाची शेतजमीन तुमच्या स्वतःच्या नावावर असावी",
   "You do not draw a government pension of ₹10,000 a month or more":
     "तुम्हाला महिन्याला ₹10,000 किंवा त्याहून जास्त सरकारी पेन्शन मिळत नसावी",
+  "This rule depends on the amount of your government pension. If it is less than ₹10,000 a month, you may meet this rule.":
+    "हा नियम तुमच्या सरकारी पेन्शनच्या रकमेवर अवलंबून आहे. ती महिन्याला ₹10,000 पेक्षा कमी असेल, तर तुम्ही हा नियम पूर्ण करत असू शकता.",
 
   // ===== Pradhan Mantri Kisan Maandhan Yojana (PM-KMY) =====
 
@@ -231,6 +233,8 @@ const translations: Record<string, string> = {
     "तुम्हाला आधीपासून दुसऱ्या सरकारी पेन्शन योजनेचा लाभ मिळत आहे.",
   "Your own monthly income is ₹15,000 or less":
     "तुमचे स्वतःचे महिन्याचे उत्पन्न ₹15,000 किंवा त्याहून कमी असावे",
+  "This limit is on your own income, not your family's. If you earn ₹15,000 a month or less yourself, you may meet this rule.":
+    "ही मर्यादा तुमच्या स्वतःच्या कमाईसाठी आहे, कुटुंबाच्या कमाईसाठी नाही. तुम्ही स्वतः महिन्याला ₹15,000 किंवा त्यापेक्षा कमी कमावत असाल, तर तुम्ही हा नियम पूर्ण करत असू शकता.",
   "You do not already receive another government pension":
     "तुम्हाला आधीपासून दुसरी कोणतीही सरकारी पेन्शन मिळत नसावी",
 

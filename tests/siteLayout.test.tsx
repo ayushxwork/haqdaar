@@ -32,9 +32,11 @@ import { generateMetadata as questionsMetadata } from "@/app/[lang]/questions/la
 import { generateMetadata as resultsMetadata } from "@/app/[lang]/results/layout";
 import { MESSAGES } from "@/content/i18n";
 import { HERO } from "@/content/landing";
+import { APP_NAME } from "@/lib/config";
 import { LANGUAGES } from "@/lib/languages";
 
 const htmlLang = (html: string) => html.match(/^<html lang="([^"]+)"/)?.[1];
+const htmlDir = (html: string) => html.match(/^<html[^>]* dir="([^"]+)"/)?.[1];
 
 /** A wrong `lang` makes a screen reader read the page with the wrong voice. */
 describe("each page is announced in the language it shows", () => {
@@ -47,11 +49,15 @@ describe("each page is announced in the language it shows", () => {
     const params = Promise.resolve({ lang: code });
     const html = renderToStaticMarkup(await LanguageLayout({ params, children: "page" }));
     expect(htmlLang(html)).toBe(code);
+    expect(htmlDir(html)).toBe(code === "ur-IN" ? "rtl" : "ltr");
     expect(html).toContain(MESSAGES[code]["footer.notGovernment"]);
     // The page starts with the skip link, in the page's language.
     const skipLink = new DOMParser().parseFromString(html, "text/html").querySelector("a");
     expect(skipLink?.textContent).toBe(MESSAGES[code]["nav.skip"]);
     if (code !== "en-IN") expect(skipLink?.textContent).not.toMatch(/[a-z]/i);
+    const report = html.slice(html.indexOf("<footer")).match(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/);
+    expect(report?.[1]).toBe("https://github.com/sattiku/haqdaar/issues/new/choose");
+    expect(report?.[2]).toBe(MESSAGES[code]["footer.report"]);
     expect(await generateMetadata({ params })).toMatchObject({
       title: "Haqdaar",
       description: MESSAGES[code]["app.tagline"],
@@ -59,7 +65,9 @@ describe("each page is announced in the language it shows", () => {
   });
 
   it("announces the picker as English, since it shows all thirteen scripts at once", () => {
-    expect(htmlLang(renderToStaticMarkup(HomeLayout({ children: "page" })))).toBe("en-IN");
+    const html = renderToStaticMarkup(HomeLayout({ children: "page" }));
+    expect(htmlLang(html)).toBe("en-IN");
+    expect(htmlDir(html)).toBe("ltr");
     expect(homeMetadata.description).toBe(MESSAGES["en-IN"]["app.tagline"]);
   });
 
@@ -126,6 +134,19 @@ describe("each page has its own title", () => {
     expect(questions).toMatch(/[^.।۔] \| Haqdaar$/);
     expect(MESSAGES[code]["app.tagline"]).toContain(String(questions).replace(" | Haqdaar", ""));
     expect(results).toBe(`${MESSAGES[code]["results.title"]} | Haqdaar`);
+  });
+});
+
+describe("search indexing", () => {
+  it.each(LANGUAGES.map(({ code }) => code))("excludes only the results page for %s", async (code) => {
+    const params = Promise.resolve({ lang: code });
+    expect((await resultsMetadata({ params })).robots).toMatchObject({ index: false });
+    expect((await questionsMetadata({ params })).robots).toBeUndefined();
+    expect((await generateMetadata({ params })).robots).toBeUndefined();
+  });
+
+  it("does not exclude the home page", () => {
+    expect(homeMetadata.robots).toBeUndefined();
   });
 });
 
@@ -198,5 +219,26 @@ describe("links when the site is not at the root of its domain", () => {
     vi.resetModules();
     vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "");
     expect((await import("@/lib/config")).pageHref("/")).toBe("/");
+  });
+});
+
+describe("the home page title", () => {
+  it("says what the site does, then names it", () => {
+    expect(homeMetadata.title).toBe(
+      `${HERO.title.en.replace(".", "")} | ${APP_NAME}`,
+    );
+  });
+});
+
+describe("content security policy", () => {
+  const source = readFileSync("app/SiteLayout.tsx", "utf8");
+  it("is present in the production build", () => {
+    expect(source).toContain('httpEquiv="Content-Security-Policy"');
+    expect(source).toContain("default-src 'none'");
+    expect(source).toContain("form-action 'none'");
+    expect(source).toContain("base-uri 'none'");
+  });
+  it("is only added for the production build", () => {
+    expect(source).toMatch(/process\.env\.NODE_ENV === "production"/);
   });
 });

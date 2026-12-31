@@ -12,11 +12,12 @@ describe("numbers typed by a person", () => {
   it.each([
     ["10,000", 10000], ["১,০০,০০০", 100000], ["۱۰٬۰۰۰", 10000],
     ["2.5", 2.5], ["২.৫", 2.5], ["۲٫۵", 2.5], ["67.", 67], [".5", 0.5], [" 67 ", 67],
+    ["₹2000", 2000], ["₹ 2,000", 2000], ["2000/-", 2000], ["60%", 60],
   ])("reads %s as %d", (typed, value) => {
     expect(parseNumberText(plainNumberText(typed))).toBe(value);
   });
 
-  it.each(["", " ", "-", "60-", "-5", "abc", "67 years", "0x10", "1e3", "1.2.3", "Infinity"])(
+  it.each(["", " ", "-", "60-", "-5", "abc", "67 years", "Rs.2000", "Rs2000", "0x10", "1e3", "1.2.3", "Infinity"])(
     "does not take %j for a number",
     (typed) => {
       expect(parseNumberText(plainNumberText(typed))).toBeNaN();

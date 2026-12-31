@@ -1,0 +1,34 @@
+name: Idea or improvement
+description: Something that would make Haqdaar more useful or easier to use.
+title: "Idea: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: To suggest a scheme, use the "New scheme" form instead. Please don't include anyone's personal details.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem?
+      description: What is hard, slow or missing today? Say which screen, if it is about one.
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who would it help?
+      placeholder: People who fill in the questions for a parent
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: What could we do about it?
+      description: Leave it empty if you are not sure. Answers must stay on the person's device, and the site has no server.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I can work on this
+        - label: I can test it or give feedback

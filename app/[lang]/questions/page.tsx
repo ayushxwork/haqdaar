@@ -6,7 +6,7 @@ import Question from "@/components/Question";
 import { t, type MessageKey } from "@/content/i18n";
 import { getLanguage } from "@/lib/languages";
 import { parseNumberText, plainNumberText } from "@/lib/numberText";
-import { AnswersSchema, type Answers } from "@/lib/answers";
+import { AnswersSchema, NUMBER_RANGES, type Answers } from "@/lib/answers";
 import { INDIAN_STATES } from "@/lib/states";
 import { setPendingResults } from "@/lib/resultsStore";
 import { loadSchemeText } from "@/content/schemes";
@@ -140,7 +140,12 @@ function ChoiceButtons({
   onSelect: (value: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-3" role="group" aria-labelledby="question-label">
+    <div
+      className="flex flex-col gap-3"
+      role="group"
+      aria-labelledby="question-label"
+      aria-describedby="question-example"
+    >
       {options.map((opt) => (
         <button
           key={opt.value}
@@ -267,6 +272,7 @@ export default function Questionnaire() {
   const [numberDraft, setNumberDraft] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitFailed, setSubmitFailed] = useState(false);
+  const stateAction = useRef<HTMLButtonElement>(null);
 
   // History holds only the number shown in the progress bar. Keep the mapping to
   // actual questions here, since the percentage question can be skipped.
@@ -381,8 +387,14 @@ export default function Questionnaire() {
       Number.isFinite(parsedValue) &&
       (!isInt || Number.isInteger(parsedValue)) &&
       FIELD_SHAPE[field].safeParse(parsedValue).success;
-    const validationMessage = hasInput && !valid ? t(langCode, "validation.number") : undefined;
     const isLastVisibleStep = nextVisibleIndex(stepIndex, answers) === null;
+    const range = field in NUMBER_RANGES ? NUMBER_RANGES[field as keyof typeof NUMBER_RANGES] : null;
+    const problem = range
+      ? t(langCode, isInt ? "validation.range" : "validation.decimalRange")
+          .replace("{min}", String(range.min))
+          .replace("{max}", String(range.max))
+      : t(langCode, "validation.zeroOrMore");
+    const validationMessage = hasInput && !valid ? problem : undefined;
 
     return (
       <Question
@@ -539,6 +551,7 @@ export default function Questionnaire() {
             submitFailed ? t(langCode, "error.generic") : undefined
           }
           validationRole="alert"
+          primaryRef={stateAction}
           primary={{
             label: submitting
               ? t(langCode, "status.loading")
@@ -554,7 +567,16 @@ export default function Questionnaire() {
               options={INDIAN_STATES.map((s) => ({ value: s.code, label: s.name }))}
               optionsLang="en-IN"
               selected={answers.stateCode}
-              onSelect={(value) => setAnswers((prev) => ({ ...prev, stateCode: value }))}
+              onSelect={(value) => {
+                setAnswers((prev) => ({ ...prev, stateCode: value }));
+                const button = stateAction.current;
+                if (!button) return;
+                // Page scroll padding can make even "nearest" move a fully visible button.
+                const { top, bottom } = button.getBoundingClientRect();
+                if (top < 0 || bottom > window.innerHeight) {
+                  button.scrollIntoView?.({ block: "nearest", behavior: "instant" });
+                }
+              }}
             />
           </div>
         </Question>

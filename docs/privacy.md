@@ -30,3 +30,14 @@ which files were asked for. That includes the language, because each language ha
 How long the host keeps this is up to the host, not this project.
 
 The results screen links to government websites. Opening one is an ordinary visit to that site.
+The footer links to the forms for reporting a mistake on GitHub. That address is always the same and
+holds nothing about the person.
+
+## Content Security Policy
+
+In the production build, every page carries a `Content-Security-Policy` meta tag that tells the
+browser to block requests, pictures and scripts from other websites. This is extra protection: the
+code already keeps answers on the device, and the tests above check that. The policy limits where
+data can go, but it does not stop a script written into the page, because `unsafe-inline` has to
+stay for now for the small scripts Next.js puts in the HTML. It also does not stop links to other
+websites, which we need. GitHub Pages cannot send its own headers, so the policy travels as a tag.
